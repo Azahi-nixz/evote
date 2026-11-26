@@ -92,7 +92,7 @@ public class dbconnection {
             e.printStackTrace();
         }
 
-        // Add age column to users if it doesn't exist yet
+
         try {
             Connection con = connect();
             PreparedStatement stmt = con.prepareStatement(
@@ -100,7 +100,7 @@ public class dbconnection {
             stmt.executeUpdate();
             con.close();
         } catch (SQLException e) {
-            // Column already exists - ignore
+            
         }
     }
 }

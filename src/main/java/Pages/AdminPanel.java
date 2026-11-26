@@ -1,9 +1,26 @@
 package Pages;
 
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
-import java.sql.*;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 
 public class AdminPanel extends JFrame implements ActionListener {
 
@@ -336,8 +353,20 @@ public class AdminPanel extends JFrame implements ActionListener {
                         "Error", JOptionPane.ERROR_MESSAGE);
             }
         } else if (e.getSource() == startBtn) {
+            int confirm = JOptionPane.showConfirmDialog(this,
+                    "Starting a new election will clear all previous votes.\nContinue?",
+                    "Confirm New Election", JOptionPane.YES_NO_OPTION);
+            if (confirm != JOptionPane.YES_OPTION) return;
             try {
                 Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
+
+                // Clear previous votes so all users can vote again
+                PreparedStatement clearVotes = con.prepareStatement("DELETE FROM votes");
+                clearVotes.executeUpdate();
+
+                // Clear graph edges
+                UserRegistry.graph.clear();
+
                 PreparedStatement stmt = con.prepareStatement(
                         "UPDATE election_settings SET is_started = TRUE WHERE id = 1");
                 stmt.executeUpdate();

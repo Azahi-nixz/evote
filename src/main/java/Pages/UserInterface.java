@@ -210,7 +210,7 @@ public class UserInterface extends JFrame implements ActionListener {
                 viewButton.setText("Vote Now");
                 viewButton.setEnabled(true);
             } else if (voteCount > 0) {
-                // Election ended and results exist
+                 
                 status.setText("ENDED");
                 electionDescription.setText("Election has ended. View the results.");
                 viewButton.setText("View Results");

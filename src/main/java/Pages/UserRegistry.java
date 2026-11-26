@@ -1,22 +1,25 @@
 package Pages;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 
 public class UserRegistry {
 
-    // HashMap for verification lookup: username -> verified status
+    
     public static final Map<String, Boolean> users = new HashMap<>();
 
-    // HashSet for quick voter registration existence check
+   
     public static final HashSet<String> registeredUsernames = new HashSet<>();
 
     public static final Map<String, Voter> voters = new HashMap<>();
     public static String currentUser = null;
 
-    // Graph to represent connections between voters (by age) and candidates (by name)
+   
     public static VoterCandidateGraph graph = new VoterCandidateGraph();
 
     public static void loadUsers() {
@@ -46,21 +49,20 @@ public class UserRegistry {
             e.printStackTrace();
         }
 
-        // Load existing votes into graph using voter age -> candidate name
+     
         try {
             Connection con = dbconnection.connect();
             PreparedStatement stmt = con.prepareStatement(
-                    "SELECT u.username, u.age, c.name AS cname "
+                    "SELECT u.age, c.name AS cname "
                     + "FROM votes v "
                     + "JOIN users u ON v.username = u.username "
                     + "JOIN candidates c ON v.candidate_id = c.id");
             ResultSet rs = stmt.executeQuery();
 
             while (rs.next()) {
-                String voterId = rs.getString("username");
                 int age = rs.getInt("age");
                 String candidateName = rs.getString("cname");
-                graph.addEdge(voterId, age, candidateName);
+                graph.addEdge(age, candidateName); //BE
             }
 
             con.close();
@@ -69,12 +71,12 @@ public class UserRegistry {
         }
     }
 
-    // O(1) duplicate check using HashSet
+
     public static boolean userExists(String username) {
         return registeredUsernames.contains(username);
     }
 
-    // O(1) verification check using HashMap
+ 
     public static boolean isVerified(String username) {
         return Boolean.TRUE.equals(users.get(username));
     }

@@ -1,11 +1,25 @@
 package Pages;
 
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
-import java.sql.*;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.LinkedList;
-import java.util.Map;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingConstants;
 
 public class gaboresults extends JFrame implements ActionListener {
 
@@ -13,18 +27,16 @@ public class gaboresults extends JFrame implements ActionListener {
     private final String DB_USER = "root";
     private final String DB_PASSWORD = "";
 
-    // BE - LinkedList of result rows
+    //BE - LinkedList of result rows
     private LinkedList<String[]> resultList;
 
     private JPanel sideUI, mainUI;
     private JLabel user, title, totalVotesLabel, winnerLabel, noCandidatesLabel;
     private JButton btnDashboard, btnCandidates, btnElection, btnLogout, refreshButton;
 
-    // Results section
     private JPanel resultsPanel;
     private JScrollPane scrollPane;
 
-    // Graph view section
     private JLabel graphTitle;
     private JPanel graphListPanel;
     private JScrollPane graphScrollPane;
@@ -76,7 +88,6 @@ public class gaboresults extends JFrame implements ActionListener {
         mainUI.setBounds(220, 0, 980, 620);
         add(mainUI);
 
-        // ---- Results section (left half) ----
         title = new JLabel("Election Results");
         title.setFont(new Font("Arial", Font.BOLD, 24));
         title.setBounds(10, 15, 350, 30);
@@ -105,8 +116,7 @@ public class gaboresults extends JFrame implements ActionListener {
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         mainUI.add(scrollPane);
 
-        
-        graphTitle = new JLabel("Voter - Candidate Graph");
+        graphTitle = new JLabel("Votes by Age Group");
         graphTitle.setFont(new Font("Arial", Font.BOLD, 18));
         graphTitle.setBounds(500, 15, 460, 30);
         mainUI.add(graphTitle);
@@ -257,62 +267,43 @@ public class gaboresults extends JFrame implements ActionListener {
         graphListPanel.removeAll();
 
         VoterCandidateGraph graph = UserRegistry.graph;
-        Map<String, LinkedList<String>> edges = graph.getAdjacencyList();
 
-        int y = 8;
-        int rowH = 30;
-        int gap = 4;
+        String[] groups = {"18 - 30", "31 - 45", "46 - 60", "61+"};
 
-        if (edges.isEmpty()) {
-            JLabel empty = new JLabel("No voter-candidate connections yet.", SwingConstants.CENTER);
-            empty.setFont(new Font("Arial", Font.PLAIN, 14));
-            empty.setBounds(0, 120, 455, 30);
-            graphListPanel.add(empty);
-            graphListPanel.setPreferredSize(new Dimension(455, 300));
-            graphListPanel.revalidate();
-            graphListPanel.repaint();
-            return;
-        }
+        int y = 15;
+        int rowH = 55;
+        int gap = 10;
 
-        // Header row
-        JLabel hdrVoter = new JLabel("Voter (Username)");
-        hdrVoter.setFont(new Font("Arial", Font.BOLD, 13));
-        hdrVoter.setBounds(10, y, 180, 22);
-        graphListPanel.add(hdrVoter);
+        for (String group : groups) {
+            int count = graph.getVoteCount(group); //BE - count from LinkedList size
 
-        JLabel hdrEdge = new JLabel("Age -> Candidate", SwingConstants.CENTER);
-        hdrEdge.setFont(new Font("Arial", Font.BOLD, 13));
-        hdrEdge.setBounds(195, y, 240, 22);
-        graphListPanel.add(hdrEdge);
-
-        y += rowH;
-
-        JPanel divider = new JPanel();
-        divider.setBackground(Color.BLACK);
-        divider.setBounds(5, y, 450, 1);
-        graphListPanel.add(divider);
-
-        y += 6;
-
-        for (Map.Entry<String, LinkedList<String>> entry : edges.entrySet()) {
-            String voterId = entry.getKey();
-            LinkedList<String> edgeLabels = entry.getValue();
-            String edgeStr = String.join(", ", edgeLabels);
+            String bar = "";
+            for (int i = 0; i < count; i++) {
+                bar += "#";
+            }
+            if (bar.isEmpty()) {
+                bar = "(no votes)";
+            }
 
             JPanel row = new JPanel();
             row.setLayout(null);
             row.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY, 1));
             row.setBounds(5, y, 450, rowH);
 
-            JLabel lblVoter = new JLabel(voterId);
-            lblVoter.setFont(new Font("Arial", Font.PLAIN, 13));
-            lblVoter.setBounds(8, 4, 180, 22);
-            row.add(lblVoter);
+            JLabel lblGroup = new JLabel(group);
+            lblGroup.setFont(new Font("Arial", Font.BOLD, 15));
+            lblGroup.setBounds(10, 8, 90, 25);
+            row.add(lblGroup);
 
-            JLabel lblEdge = new JLabel(edgeStr);
-            lblEdge.setFont(new Font("Arial", Font.PLAIN, 13));
-            lblEdge.setBounds(195, 4, 245, 22);
-            row.add(lblEdge);
+            JLabel lblBar = new JLabel(bar);
+            lblBar.setFont(new Font("Arial", Font.PLAIN, 15));
+            lblBar.setBounds(110, 8, 320, 25);
+            row.add(lblBar);
+
+            JLabel lblCount = new JLabel(count + " vote(s)");
+            lblCount.setFont(new Font("Arial", Font.PLAIN, 12));
+            lblCount.setBounds(10, 33, 200, 16);
+            row.add(lblCount);
 
             graphListPanel.add(row);
             y += rowH + gap;
@@ -323,7 +314,6 @@ public class gaboresults extends JFrame implements ActionListener {
         graphListPanel.repaint();
     }
 
-    // Bubble sort - sorts LinkedList by vote count descending
     private void bubbleSort(LinkedList<String[]> list) {
         int n = list.size();
         for (int i = 0; i < n - 1; i++) {
