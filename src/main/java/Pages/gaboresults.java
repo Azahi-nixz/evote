@@ -27,7 +27,6 @@ public class gaboresults extends JFrame implements ActionListener {
     private final String DB_USER = "root";
     private final String DB_PASSWORD = "";
 
-    //BE - LinkedList of result rows
     private LinkedList<String[]> resultList;
 
     private JPanel sideUI, mainUI;
@@ -195,7 +194,7 @@ public class gaboresults extends JFrame implements ActionListener {
             return;
         }
 
-        // Sorting algorithm - bubble sort by vote count DESC
+        
         bubbleSort(resultList);
 
         totalVotesLabel.setText("Total Votes: " + totalVotes);
@@ -258,8 +257,6 @@ public class gaboresults extends JFrame implements ActionListener {
         }
 
         resultsPanel.setPreferredSize(new Dimension(460, y + 10));
-        resultsPanel.revalidate();
-        resultsPanel.repaint();
     }
 
     private void loadGraph() {
@@ -275,7 +272,7 @@ public class gaboresults extends JFrame implements ActionListener {
         int gap = 10;
 
         for (String group : groups) {
-            int count = graph.getVoteCount(group); //BE - count from LinkedList size
+            int count = graph.getVoteCount(group);
 
             String bar = "";
             for (int i = 0; i < count; i++) {
@@ -310,8 +307,6 @@ public class gaboresults extends JFrame implements ActionListener {
         }
 
         graphListPanel.setPreferredSize(new Dimension(455, y + 10));
-        graphListPanel.revalidate();
-        graphListPanel.repaint();
     }
 
     private void bubbleSort(LinkedList<String[]> list) {

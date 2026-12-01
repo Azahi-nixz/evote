@@ -284,13 +284,13 @@ public class Vote extends JFrame implements ActionListener {
             con.close();
 
             if (rows > 0) {
-                // Add edge to voter-candidate graph using voter age and candidate name
+                
                 Voter voter = UserRegistry.getVoter(loggedInUsername);
                 int voterAge = 0;
                 if (voter != null) {
                     voterAge = voter.getAge();
                 }
-                // Look up candidate name from DB
+              
                 String candidateName = "Candidate " + candidateId;
                 try {
                     Connection conLookup = dbconnection.connect();

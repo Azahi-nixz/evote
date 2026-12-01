@@ -6,13 +6,11 @@ import java.util.Map;
 
 public class VoterCandidateGraph {
 
-    // Adjacency list: age group label -> LinkedList of candidate names voted by that group
-    // BE
+
     private Map<String, LinkedList<String>> adjacencyList;
 
     VoterCandidateGraph() {
         adjacencyList = new HashMap<>();
-        // Initialize the four age group nodes
         adjacencyList.put("18 - 30", new LinkedList<>());
         adjacencyList.put("31 - 45", new LinkedList<>());
         adjacencyList.put("46 - 60", new LinkedList<>());
@@ -21,7 +19,7 @@ public class VoterCandidateGraph {
 
     public void addEdge(int age, String candidateName) {
         String group = getAgeGroup(age);
-        adjacencyList.get(group).add(candidateName); //BE
+        adjacencyList.get(group).add(candidateName); 
     }
 
     public int getVoteCount(String ageGroup) {

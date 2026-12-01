@@ -1,8 +1,29 @@
 package Pages;
 
-import java.sql.*;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
 public class dbconnection {
+
+    public static String hashPassword(String password) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hashed = md.digest(password.getBytes());
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hashed) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            e.printStackTrace();
+            return password;
+        }
+    }
 
     public static Connection connect() {
         Connection con = null;
@@ -84,6 +105,19 @@ public class dbconnection {
                 PreparedStatement seed = con.prepareStatement(
                         "INSERT INTO election_settings (is_started) VALUES (0)");
                 seed.executeUpdate();
+            }
+
+            PreparedStatement adminCheck = con.prepareStatement(
+                    "SELECT COUNT(*) FROM users WHERE username = 'administrator'");
+            ResultSet adminRs = adminCheck.executeQuery();
+            if (adminRs.next() && adminRs.getInt(1) == 0) {
+                PreparedStatement adminSeed = con.prepareStatement(
+                        "INSERT INTO users (username, password, region, is_verified) VALUES (?, ?, ?, ?)");
+                adminSeed.setString(1, "administrator");
+                adminSeed.setString(2, hashPassword("admin1234"));
+                adminSeed.setString(3, "National Capital Region (NCR)");
+                adminSeed.setBoolean(4, true);
+                adminSeed.executeUpdate();
             }
 
             con.close();

@@ -1,9 +1,28 @@
 package Pages;
 
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
-import java.sql.*;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JSeparator;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 
 public class signup extends JFrame implements ActionListener {
 
@@ -174,7 +193,7 @@ setLocationRelativeTo(null);
         if (e.getSource() == signup) {
 
             String usernameValue = username.getText().trim();
-            String passwordValue = String.valueOf(password.getPassword());
+            String passwordPlain = String.valueOf(password.getPassword());
             String confirmPasswordValue = String.valueOf(confirmPassword.getPassword());
             String regionValue = (String) region.getSelectedItem();
 
@@ -188,12 +207,12 @@ setLocationRelativeTo(null);
                 return;
             }
 
-            else if (passwordValue.isEmpty()) {
+            else if (passwordPlain.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Password is required.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
 
-            else if (passwordValue.length() < 6) {
+            else if (passwordPlain.length() < 6) {
                 JOptionPane.showMessageDialog(this, "Password should be at least 6 characters.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
@@ -203,7 +222,7 @@ setLocationRelativeTo(null);
                 return;
             }
 
-            else if (!passwordValue.equals(confirmPasswordValue)) {
+            else if (!passwordPlain.equals(confirmPasswordValue)) {
                 JOptionPane.showMessageDialog(this, "Passwords do not match.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
@@ -234,7 +253,7 @@ setLocationRelativeTo(null);
                     PreparedStatement info = connection.prepareStatement(
                             "INSERT INTO users (username, password, region) VALUES (?, ?, ?)");
                     info.setString(1, usernameValue);
-                    info.setString(2, passwordValue);
+                    info.setString(2, dbconnection.hashPassword(passwordPlain));
                     info.setString(3, regionValue);
                     int rows = info.executeUpdate();
 

@@ -360,11 +360,11 @@ public class AdminPanel extends JFrame implements ActionListener {
             try {
                 Connection con = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
 
-                // Clear previous votes so all users can vote again
+                
                 PreparedStatement clearVotes = con.prepareStatement("DELETE FROM votes");
                 clearVotes.executeUpdate();
 
-                // Clear graph edges
+              
                 UserRegistry.graph.clear();
 
                 PreparedStatement stmt = con.prepareStatement(
