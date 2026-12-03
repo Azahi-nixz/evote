@@ -22,6 +22,8 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
+
+
 public class LogIn extends JFrame implements ActionListener {
 
     private JPanel sidePane;
@@ -164,11 +166,6 @@ public class LogIn extends JFrame implements ActionListener {
                 return;
             }
 
-            else if (passwordText.equals("12345678") & usernameText.equals("administrator")) {
-                dispose();
-                new AdminPanel();
-            }
-
             try {
                 Connection connection = DriverManager.getConnection(
                         "jdbc:mysql://localhost:3306/swing_demo", "root", "");
@@ -186,7 +183,7 @@ public class LogIn extends JFrame implements ActionListener {
                     } else {
                         new UserInterface();
                     }
-                } else if (!usernameText.equals("administrator")) {
+                } else {
                     JOptionPane.showMessageDialog(this, "Wrong username or password.", "Login Failed", JOptionPane.ERROR_MESSAGE);
                 }
 

@@ -1,10 +1,25 @@
 package Pages;
 
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
-import java.sql.*;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.LinkedList;
+
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingConstants;
 
 public class ElectionResults extends JFrame implements ActionListener {
 
@@ -12,13 +27,19 @@ public class ElectionResults extends JFrame implements ActionListener {
     private final String DB_USER = "root";
     private final String DB_PASSWORD = "";
 
-   
+ 
     private LinkedList<String[]> resultList;
 
-    private JPanel sideUI, mainUI, resultsPanel;
-    private JLabel user, title, totalVotesLabel, winnerLabel, noCandidatesLabel;
+    private JPanel sideUI, mainUI;
+    private JLabel user;
     private JButton btnHome, btnVote, btnAccount;
-    private JScrollPane scrollPane;
+
+    private JLabel titleLabel, totalVotesLabel, winnerLabel;
+
+   
+    private DefaultListModel<String> resultsListModel;
+    private JList<String> resultJList;
+    private JScrollPane resultScrollPane;
 
     public ElectionResults() {
 
@@ -66,29 +87,30 @@ public class ElectionResults extends JFrame implements ActionListener {
         mainUI.setBounds(300, 0, 700, 600);
         add(mainUI);
 
-        title = new JLabel("Election Results");
-        title.setFont(new Font("Arial", Font.BOLD, 28));
-        title.setBounds(35, 20, 450, 35);
-        mainUI.add(title);
+        titleLabel = new JLabel("Election Results");
+        titleLabel.setFont(new Font("Arial", Font.BOLD, 28));
+        titleLabel.setBounds(20, 15, 450, 35);
+        mainUI.add(titleLabel);
 
         totalVotesLabel = new JLabel("Total Votes: 0");
-        totalVotesLabel.setFont(new Font("Arial", Font.BOLD, 18));
-        totalVotesLabel.setBounds(35, 65, 300, 30);
+        totalVotesLabel.setFont(new Font("Arial", Font.BOLD, 16));
+        totalVotesLabel.setBounds(20, 55, 400, 25);
         mainUI.add(totalVotesLabel);
 
         winnerLabel = new JLabel("");
-        winnerLabel.setFont(new Font("Arial", Font.BOLD, 18));
-        winnerLabel.setBounds(35, 100, 630, 35);
+        winnerLabel.setFont(new Font("Arial", Font.BOLD, 15));
+        winnerLabel.setBounds(20, 83, 660, 22);
         mainUI.add(winnerLabel);
 
-        resultsPanel = new JPanel();
-        resultsPanel.setLayout(null);
+       
+        resultsListModel = new DefaultListModel<>();
+     
+        resultJList = new JList<>(resultsListModel);
+        resultJList.setFont(new Font("Arial", Font.PLAIN, 14));
 
-        scrollPane = new JScrollPane(resultsPanel);
-        scrollPane.setBounds(25, 150, 650, 420);
-        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-        mainUI.add(scrollPane);
+        resultScrollPane = new JScrollPane(resultJList);
+        resultScrollPane.setBounds(20, 115, 650, 455);
+        mainUI.add(resultScrollPane);
 
         //Add to ActionListener
         btnHome.addActionListener(this);
@@ -115,8 +137,10 @@ public class ElectionResults extends JFrame implements ActionListener {
 
     private void loadResults() {
 
-        resultsPanel.removeAll();
+        
         resultList = new LinkedList<>();
+        
+        resultsListModel.clear();
 
         int totalVotes = 0;
 
@@ -132,7 +156,7 @@ public class ElectionResults extends JFrame implements ActionListener {
                 String name = rs.getString("name");
                 String party = rs.getString("party");
                 String votes = rs.getString("vote_count");
-                resultList.add(new String[]{name, party, votes}); //BE
+                resultList.add(new String[]{name, party, votes}); 
                 totalVotes += Integer.parseInt(votes);
             }
 
@@ -146,6 +170,7 @@ public class ElectionResults extends JFrame implements ActionListener {
             return;
         }
 
+        
         bubbleSort(resultList);
 
         totalVotesLabel.setText("Total Votes: " + totalVotes);
@@ -155,62 +180,20 @@ public class ElectionResults extends JFrame implements ActionListener {
         } else {
             if (!resultList.isEmpty()) {
                 String[] winner = resultList.getFirst();
-                winnerLabel.setText("Winner: " + winner[0] + " - " + winner[1]
-                        + " (" + winner[2] + " votes)");
+                winnerLabel.setText("Winner: " + winner[0] + " - " + winner[1] + " (" + winner[2] + " votes)");
             }
         }
 
-        int cardH = 80;
-        int gap = 8;
-        int y = 10;
+        int rank = 1;
+        for (String[] row : resultList) {
+            String entry = "#" + rank + "  " + row[0] + " - " + row[1] + "  |  " + row[2] + " votes";
+            resultsListModel.addElement(entry); 
+            rank++;
+        }
 
         if (resultList.isEmpty()) {
-            noCandidatesLabel = new JLabel("No candidates in the election.", SwingConstants.CENTER);
-            noCandidatesLabel.setFont(new Font("Arial", Font.PLAIN, 18));
-            noCandidatesLabel.setBounds(0, 150, 630, 30);
-            resultsPanel.add(noCandidatesLabel);
-            y = 400;
-        } else {
-            int rank = 1;
-            for (String[] row : resultList) {
-                String name = row[0];
-                String party = row[1];
-                int votes = Integer.parseInt(row[2]);
-
-                JPanel card = new JPanel();
-                card.setLayout(null);
-                card.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY, 1));
-                card.setBounds(10, y, 615, cardH);
-
-                JLabel lblRank = new JLabel("#" + rank);
-                lblRank.setFont(new Font("Arial", Font.BOLD, 18));
-                lblRank.setBounds(15, 10, 40, 60);
-                card.add(lblRank);
-
-                JLabel lblName = new JLabel(name);
-                lblName.setFont(new Font("Arial", Font.BOLD, 16));
-                lblName.setBounds(65, 10, 300, 28);
-                card.add(lblName);
-
-                JLabel lblParty = new JLabel("Party: " + party);
-                lblParty.setFont(new Font("Arial", Font.PLAIN, 13));
-                lblParty.setBounds(65, 40, 300, 22);
-                card.add(lblParty);
-
-                JLabel lblVotes = new JLabel(votes + " votes", SwingConstants.RIGHT);
-                lblVotes.setFont(new Font("Arial", Font.BOLD, 16));
-                lblVotes.setBounds(430, 10, 160, 28);
-                card.add(lblVotes);
-
-                resultsPanel.add(card);
-                y += cardH + gap;
-                rank++;
-            }
+            resultsListModel.addElement("No candidates in the election."); 
         }
-
-        resultsPanel.setPreferredSize(new Dimension(630, y + 10));
-        resultsPanel.revalidate();
-        resultsPanel.repaint();
     }
 
     private void bubbleSort(LinkedList<String[]> list) {

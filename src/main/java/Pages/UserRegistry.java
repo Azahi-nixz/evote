@@ -62,7 +62,7 @@ public class UserRegistry {
             while (rs.next()) {
                 int age = rs.getInt("age");
                 String candidateName = rs.getString("cname");
-                graph.addEdge(age, candidateName); //BE
+                graph.addEdge(age, candidateName); 
             }
 
             con.close();

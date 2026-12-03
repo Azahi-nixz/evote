@@ -17,6 +17,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
+
+
 public class UserInterface extends JFrame implements ActionListener {
 
     private final String DB_URL = "jdbc:mysql://localhost:3306/swing_demo";
@@ -177,7 +179,9 @@ public class UserInterface extends JFrame implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == btnVote) {
+        if (e.getSource() == btnHome) {
+            refreshElectionStatus();
+        } else if (e.getSource() == btnVote) {
             dispose();
             new Vote(UserRegistry.currentUser);
         } else if (e.getSource() == btnAccount) {

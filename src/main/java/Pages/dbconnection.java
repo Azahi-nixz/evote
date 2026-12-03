@@ -106,19 +106,16 @@ public class dbconnection {
                         "INSERT INTO election_settings (is_started) VALUES (0)");
                 seed.executeUpdate();
             }
-
-            PreparedStatement adminCheck = con.prepareStatement(
-                    "SELECT COUNT(*) FROM users WHERE username = 'administrator'");
-            ResultSet adminRs = adminCheck.executeQuery();
-            if (adminRs.next() && adminRs.getInt(1) == 0) {
-                PreparedStatement adminSeed = con.prepareStatement(
-                        "INSERT INTO users (username, password, region, is_verified) VALUES (?, ?, ?, ?)");
-                adminSeed.setString(1, "administrator");
-                adminSeed.setString(2, hashPassword("admin1234"));
-                adminSeed.setString(3, "National Capital Region (NCR)");
-                adminSeed.setBoolean(4, true);
-                adminSeed.executeUpdate();
-            }
+    
+            
+            PreparedStatement adminSeed = con.prepareStatement(
+                    "INSERT INTO users (username, password, region, is_verified) VALUES (?, ?, ?, ?) "
+                    + "ON DUPLICATE KEY UPDATE password = VALUES(password)");
+            adminSeed.setString(1, "administrator");
+            adminSeed.setString(2, hashPassword("admin1234"));
+            adminSeed.setString(3, "National Capital Region (NCR)");
+            adminSeed.setBoolean(4, true);
+            adminSeed.executeUpdate();
 
             con.close();
 

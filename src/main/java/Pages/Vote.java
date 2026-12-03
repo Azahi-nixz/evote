@@ -1,7 +1,6 @@
 package Pages;
 
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -10,13 +9,13 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedList;
 
-import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -24,15 +23,20 @@ import javax.swing.SwingConstants;
 
 public class Vote extends JFrame implements ActionListener {
 
-    private final String DB_URL = "jdbc:mysql://localhost:3306/swing_demo";
-    private final String DB_USER = "root";
-    private final String DB_PASSWORD = "";
     private final String loggedInUsername;
 
-    private JPanel sideUI, mainUI, candidatePanel;
-    private JLabel user, title, statusLabel, waitingLabel, errLabel, noCandidatesLabel;
+    
+    private LinkedList<String[]> candidateList;
+
+    private JPanel sideUI, mainUI;
+    private JLabel user, title, statusLabel;
     private JButton btnHome, btnVote, btnAccount, refreshButton;
+
+    
+    private DefaultListModel<String> candidateListModel;
+    private JList<String> candidateJList;
     private JScrollPane scrollPane;
+    private JButton castVoteBtn;
 
     public Vote(String username) {
 
@@ -43,7 +47,7 @@ public class Vote extends JFrame implements ActionListener {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
         setLocationRelativeTo(null);
-        getContentPane().setLayout(null);
+        setLayout(null);
 
         sideUI = new JPanel();
         sideUI.setBackground(Color.BLACK);
@@ -71,9 +75,12 @@ public class Vote extends JFrame implements ActionListener {
         btnAccount.setBounds(25, 360, 250, 75);
         sideUI.add(btnAccount);
 
+        add(sideUI);
+
         mainUI = new JPanel();
         mainUI.setLayout(null);
         mainUI.setBounds(300, 0, 700, 600);
+        add(mainUI);
 
         title = new JLabel("ELECTION VOTING");
         title.setFont(new Font("Arial", Font.BOLD, 28));
@@ -81,31 +88,37 @@ public class Vote extends JFrame implements ActionListener {
         mainUI.add(title);
 
         statusLabel = new JLabel("Checking election status...");
-        statusLabel.setFont(new Font("Arial", Font.BOLD, 18));
-        statusLabel.setBounds(35, 75, 470, 35);
+        statusLabel.setFont(new Font("Arial", Font.BOLD, 16));
+        statusLabel.setBounds(35, 70, 470, 30);
         mainUI.add(statusLabel);
 
         refreshButton = new JButton("Refresh");
         refreshButton.setBounds(535, 25, 120, 35);
         mainUI.add(refreshButton);
 
-        candidatePanel = new JPanel();
-        candidatePanel.setLayout(null);
+        
+        candidateList = new LinkedList<>();
+        
+        candidateListModel = new DefaultListModel<>();
 
-        scrollPane = new JScrollPane(candidatePanel);
-        scrollPane.setBounds(25, 125, 650, 425);
-        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        candidateJList = new JList<>(candidateListModel);
+        candidateJList.setFont(new Font("Arial", Font.PLAIN, 15));
+
+        scrollPane = new JScrollPane(candidateJList);
+        scrollPane.setBounds(35, 110, 620, 380);
         mainUI.add(scrollPane);
 
-        getContentPane().add(sideUI);
-        getContentPane().add(mainUI);
+        castVoteBtn = new JButton("Vote for Selected");
+        castVoteBtn.setFont(new Font("Arial", Font.BOLD, 16));
+        castVoteBtn.setBounds(235, 505, 220, 45);
+        mainUI.add(castVoteBtn);
 
         //Add to ActionListener
         btnHome.addActionListener(this);
         btnVote.addActionListener(this);
         btnAccount.addActionListener(this);
         refreshButton.addActionListener(this);
+        castVoteBtn.addActionListener(this);
 
         refreshVotingPage();
         setVisible(true);
@@ -123,6 +136,18 @@ public class Vote extends JFrame implements ActionListener {
             new AccountStatus();
         } else if (e.getSource() == refreshButton) {
             refreshVotingPage();
+        } else if (e.getSource() == castVoteBtn) {
+            int indexSelected = candidateJList.getSelectedIndex();
+
+            if (indexSelected != -1) {
+                
+                String[] selected = candidateList.get(indexSelected); 
+                castVote(Integer.parseInt(selected[0]), selected[1]);
+            } else {
+                
+                JOptionPane.showMessageDialog(this, "Select a candidate first before voting",
+                        "Error Message", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 
@@ -146,33 +171,25 @@ public class Vote extends JFrame implements ActionListener {
 
     private void refreshVotingPage() {
 
-        candidatePanel.removeAll();
-
         if (!isVotingStarted()) {
             statusLabel.setText("Voting has not started yet.");
-            waitingLabel = new JLabel(
-                    "Voting hasn't started yet. Please wait for the administrator.",
-                    SwingConstants.CENTER);
-            waitingLabel.setFont(new Font("Arial", Font.PLAIN, 16));
-            waitingLabel.setBounds(0, 150, 630, 30);
-            candidatePanel.add(waitingLabel);
-            candidatePanel.setPreferredSize(new Dimension(630, 400));
+            candidateListModel.clear(); 
+            candidateListModel.addElement("Voting hasn't started yet. Please wait for the administrator."); 
+            castVoteBtn.setEnabled(false);
         } else {
             statusLabel.setText("Voting is currently OPEN.");
             displayCandidates();
         }
-
-        candidatePanel.revalidate();
-        candidatePanel.repaint();
     }
 
     private void displayCandidates() {
 
-        List<Integer> ids = new ArrayList<>();
         boolean alreadyVoted = hasAlreadyVoted();
-        int cardH = 115;
-        int gap = 10;
-        int y = 10;
+
+        
+        candidateList.clear();
+        
+        candidateListModel.clear();
 
         try {
             Connection con = dbconnection.connect();
@@ -181,42 +198,13 @@ public class Vote extends JFrame implements ActionListener {
             ResultSet rs = stmt.executeQuery();
 
             while (rs.next()) {
-                int candidateId = rs.getInt("id");
-                String cName = rs.getString("name");
+                String id = rs.getString("id");
+                String name = rs.getString("name");
                 String party = rs.getString("party");
                 String position = rs.getString("position");
 
-                ids.add(candidateId);
-
-                JPanel card = new JPanel();
-                card.setLayout(null);
-                card.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY, 1));
-                card.setBounds(10, y, 615, cardH);
-
-                JLabel lblName = new JLabel(cName);
-                lblName.setFont(new Font("Arial", Font.BOLD, 19));
-                lblName.setBounds(15, 10, 390, 28);
-
-                JLabel lblParty = new JLabel("Party: " + party);
-                lblParty.setFont(new Font("Arial", Font.PLAIN, 14));
-                lblParty.setBounds(15, 42, 390, 22);
-
-                JLabel lblPosition = new JLabel("Position: " + position);
-                lblPosition.setFont(new Font("Arial", Font.PLAIN, 14));
-                lblPosition.setBounds(15, 68, 390, 22);
-
-                JButton voteBtn = new JButton("Vote");
-                voteBtn.setBounds(455, 35, 120, 40);
-                voteBtn.setEnabled(!alreadyVoted);
-                voteBtn.addActionListener(ev -> castVote(candidateId, voteBtn));
-
-                card.add(lblName);
-                card.add(lblParty);
-                card.add(lblPosition);
-                card.add(voteBtn);
-
-                candidatePanel.add(card);
-                y += cardH + gap;
+                candidateList.add(new String[]{id, name, party, position}); 
+                candidateListModel.addElement(name + " - " + party + " (" + position + ")"); 
             }
 
             con.close();
@@ -224,15 +212,11 @@ public class Vote extends JFrame implements ActionListener {
             e.printStackTrace();
         }
 
-        if (ids.isEmpty()) {
-            noCandidatesLabel = new JLabel("No candidates have been added yet.", SwingConstants.CENTER);
-            noCandidatesLabel.setFont(new Font("Arial", Font.PLAIN, 18));
-            noCandidatesLabel.setBounds(0, 150, 630, 30);
-            candidatePanel.add(noCandidatesLabel);
-            y = 400;
+        if (candidateList.isEmpty()) {
+            candidateListModel.addElement("No candidates have been added yet."); 
         }
 
-        candidatePanel.setPreferredSize(new Dimension(630, y + 10));
+        castVoteBtn.setEnabled(!alreadyVoted);
 
         if (alreadyVoted) {
             statusLabel.setText("You have already voted.");
@@ -255,7 +239,7 @@ public class Vote extends JFrame implements ActionListener {
         }
     }
 
-    private void castVote(int candidateId, JButton voteBtn) {
+    private void castVote(int candidateId, String candidateName) {
 
         if (!UserRegistry.isVerified(loggedInUsername)) {
             JOptionPane.showMessageDialog(this, "Your account is not verified.",
@@ -264,7 +248,7 @@ public class Vote extends JFrame implements ActionListener {
         }
 
         int choice = JOptionPane.showConfirmDialog(this,
-                "Are you sure you want to vote for this candidate?",
+                "Are you sure you want to vote for " + candidateName + "?",
                 "Confirm Vote", JOptionPane.YES_NO_OPTION);
 
         if (choice != JOptionPane.YES_OPTION) return;
@@ -290,22 +274,7 @@ public class Vote extends JFrame implements ActionListener {
                 if (voter != null) {
                     voterAge = voter.getAge();
                 }
-              
-                String candidateName = "Candidate " + candidateId;
-                try {
-                    Connection conLookup = dbconnection.connect();
-                    PreparedStatement lookupStmt = conLookup.prepareStatement(
-                            "SELECT name FROM candidates WHERE id = ?");
-                    lookupStmt.setInt(1, candidateId);
-                    ResultSet lookupRs = lookupStmt.executeQuery();
-                    if (lookupRs.next()) {
-                        candidateName = lookupRs.getString("name");
-                    }
-                    conLookup.close();
-                } catch (SQLException ex) {
-                    ex.printStackTrace();
-                }
-                UserRegistry.graph.addEdge(voterAge, candidateName); //BE
+                UserRegistry.graph.addEdge(voterAge, candidateName); 
                 JOptionPane.showMessageDialog(this, "Your vote has been recorded successfully!",
                         "Vote Submitted", JOptionPane.INFORMATION_MESSAGE);
             } else {

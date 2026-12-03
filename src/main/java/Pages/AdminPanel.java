@@ -22,6 +22,8 @@ import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 
+
+
 public class AdminPanel extends JFrame implements ActionListener {
 
     private final String DB_URL = "jdbc:mysql://localhost:3306/swing_demo";
@@ -444,15 +446,15 @@ public class AdminPanel extends JFrame implements ActionListener {
 
     private void refreshCandidateList() {
         CandidateRegistry.loadPendingFromDB();
-        pendingListModel.clear();
-        for (Candidate c : CandidateRegistry.pendingCandidates) {
-            pendingListModel.addElement(c.getName() + " - " + c.getParty());
+        pendingListModel.clear(); 
+        for (Candidate c : CandidateRegistry.pendingCandidates) { 
+            pendingListModel.addElement(c.getName() + " - " + c.getParty()); 
         }
 
         CandidateRegistry.loadApprovedFromDB();
-        approvedListModel.clear();
-        for (Candidate c : CandidateRegistry.approvedCandidates) {
-            approvedListModel.addElement(c.getName() + " - " + c.getParty());
+        approvedListModel.clear(); 
+        for (Candidate c : CandidateRegistry.approvedCandidates) { 
+            approvedListModel.addElement(c.getName() + " - " + c.getParty()); 
         }
 
         if (pendingListModel.size() > 0) {
