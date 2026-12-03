@@ -80,6 +80,7 @@ public class dbconnection {
                     + "id INT AUTO_INCREMENT PRIMARY KEY, "
                     + "username VARCHAR(50) NOT NULL, "
                     + "candidate_id INT NOT NULL, "
+                    + "vote_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
                     + "UNIQUE KEY unique_vote (username)"
                     + ")",
 
@@ -128,6 +129,17 @@ public class dbconnection {
             Connection con = connect();
             PreparedStatement stmt = con.prepareStatement(
                     "ALTER TABLE users ADD COLUMN age INT DEFAULT 0");
+            stmt.executeUpdate();
+            con.close();
+        } catch (SQLException e) {
+            
+        }
+
+        
+        try {
+            Connection con = connect();
+            PreparedStatement stmt = con.prepareStatement(
+                    "ALTER TABLE votes ADD COLUMN vote_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP");
             stmt.executeUpdate();
             con.close();
         } catch (SQLException e) {
